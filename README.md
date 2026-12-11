@@ -17,6 +17,10 @@ Woonho Ko<sup>2</sup>, Solgil Oh<sup>3</sup>, Jiaolong Yang<sup>4</sup>, Eunbyun
 **TL;DR** Each novel view reads only a fixed budget of target-relevant source views and tokens,
 so the renderer stays fast however many input views there are.
 
+> FlashLVSM is built on **[LagerNVS](https://szymanowiczs.github.io/lagernvs)** ([code](https://github.com/facebookresearch/lagernvs)) by Szymanowicz et al.
+> Its model code is the starting point of this repository, and FlashLVSM makes the LagerNVS renderer target-aware.
+> We thank the LagerNVS authors for releasing their code and models.
+
 This repository has the inference code and the 256×256 model (DA3-Giant encoder + 6-block renderer) from the paper:
 
 - **Joint encoding** with view selection, token pruning and FP8 (the paper's main configuration)
@@ -116,7 +120,20 @@ See [LICENSE](LICENSE) and [LICENSE_lagernvs](LICENSE_lagernvs).
 
 ## Acknowledgements
 
-This code builds on [LagerNVS](https://szymanowiczs.github.io/lagernvs) and [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3).
+This code builds on [LagerNVS](https://github.com/facebookresearch/lagernvs). `models/` and `data/camera_utils.py` are modified from it and keep its license headers.
+The encoder is [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3).
+Many thanks to both teams for open-sourcing their work.
+
+If you use this code, please also cite LagerNVS:
+
+```bibtex
+@inproceedings{lagernvs2026,
+  title     = {LagerNVS: Latent Geometry for Fully Neural Real-time Novel View Synthesis},
+  author    = {Szymanowicz, Stanislaw and Chen, Minghao and Wang, Jianyuan and Rupprecht, Christian and Vedaldi, Andrea},
+  booktitle = {CVPR},
+  year      = {2026}
+}
+```
 
 ## Citation
 
