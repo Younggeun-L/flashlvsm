@@ -1,0 +1,10 @@
+# weights are on the Hugging Face Hub (LeeYG/FlashLVSM)
+weights/
+*.pt
+*.safetensors
+results/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+RELEASE_NOTES_internal.md
+VENDORED.txt

@@ -1,0 +1,15 @@
+FlashLVSM is released for non-commercial research use only.
+
+1. FlashLVSM code (flashlvsm/, scripts/) and the FlashLVSM model weights
+   (https://huggingface.co/LeeYG/FlashLVSM) are licensed under the
+   Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0):
+   https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+2. models/ and data/camera_utils.py are modified from LagerNVS and remain under the
+   FAIR Noncommercial Research License; see LICENSE_lagernvs.
+
+3. depth_anything_3/ is from Depth Anything 3 (Apache License 2.0;
+   https://www.apache.org/licenses/LICENSE-2.0). The weights include a fine-tuned
+   DA3-Giant encoder, whose original weights are released for non-commercial use only.
+
+Copyright (c) 2026 the FlashLVSM authors.

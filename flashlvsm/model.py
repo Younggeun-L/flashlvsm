@@ -1,0 +1,63 @@
+"""Build the DA3-giant + 6-block renderer model and load the FlashLVSM 256x256 weights."""
+
+import json
+import os
+
+import torch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HF_REPO = "LeeYG/FlashLVSM"          # Hugging Face model repo
+HF_FILE = "model.safetensors"
+DEFAULT_WEIGHTS = None               # None = download HF_REPO/HF_FILE (cached by huggingface_hub)
+
+
+def load_weights(path=DEFAULT_WEIGHTS):
+    """Returns (state_dict, config).
+    path: None (download from the Hub), a .safetensors file (config in its metadata),
+    or a .pt file holding {"model": state_dict, "config": {...}}."""
+    if path is None:
+        from huggingface_hub import hf_hub_download
+        path = hf_hub_download(HF_REPO, HF_FILE)
+    path = str(path)
+    if path.endswith(".safetensors"):
+        from safetensors import safe_open
+        from safetensors.torch import load_file
+        with safe_open(path, "pt") as f:
+            cfg = json.loads((f.metadata() or {}).get("config", "{}"))
+        return load_file(path), cfg
+    ck = torch.load(path, map_location="cpu", mmap=True, weights_only=False)
+    return ck["model"], ck.get("config", {})
+
+
+def build_model(weights=DEFAULT_WEIGHTS, device="cuda", with_encoder=True):
+    """Returns (model, renderer). Everything frozen and in eval mode; strict load."""
+    from models.encoder_decoder_lager import EncDec_VitB8_2
+
+    sd, cfg = load_weights(weights)
+    model = EncDec_VitB8_2(
+        freeze_da3=False,
+        pretrained_da3=False,           # weights come from the file
+        attention_to_features_type="bidirectional_cross_attention",
+        da_model_name="da3-giant",
+        da_model_weights_path=None,
+        patch_size=int(cfg.get("patch_size", 8)),
+    )
+    model.load_state_dict(sd, strict=True)
+    del sd
+    for p in model.parameters():
+        p.requires_grad_(False)
+    model.eval()
+    if not with_encoder:
+        del model.reconstructor
+    return model.to(device), model.renderer
+
+
+@torch.no_grad()
+def encode(model, images, w2c, K, dtype=torch.bfloat16):
+    """Jointly encode V views. images (V,3,H,W) in [0,1], w2c (V,4,4), K (V,3,3).
+    Returns tokens (V*P, 768) and P (tokens per view, 36x36 = 1296 for square input)."""
+    dev = next(model.reconstructor.parameters()).device
+    with torch.amp.autocast(dev.type, dtype=dtype, enabled=dev.type == "cuda"):
+        rec, src_hw = model.reconstructor(images[None].to(dev), extrinsics=w2c[None].to(dev),
+                                          intrinsics=K[None].to(dev))
+    return rec.reshape(-1, rec.shape[-1]).contiguous(), int(src_hw[0]) * int(src_hw[1])
