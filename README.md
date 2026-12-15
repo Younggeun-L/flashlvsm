@@ -16,14 +16,6 @@
 [![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b)](https://arxiv.org/abs/XXXX.XXXXX)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-ffcc4d)](https://huggingface.co/LeeYG/FlashLVSM)
 
-</div>
-
-<!-- Demo video. For an inline player, drag assets/demo.mp4 into this file in the GitHub web editor
-     and replace the block below with the link GitHub inserts. -->
-<div align="center">
-  <a href="assets/demo.mp4"><img src="assets/demo_poster.jpg" alt="FlashLVSM demo video (click to play)" width="80%"></a>
-</div>
-
 https://github.com/user-attachments/assets/61a828bc-8077-4235-a6fc-35ba487b6041
 
 This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
