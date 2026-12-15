@@ -24,6 +24,8 @@
   <a href="assets/demo.mp4"><img src="assets/demo_poster.jpg" alt="FlashLVSM demo video (click to play)" width="80%"></a>
 </div>
 
+https://github.com/user-attachments/assets/61a828bc-8077-4235-a6fc-35ba487b6041
+
 This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
 the 256×256 model of the main results and the 512×512 model of the appendix. It covers:
 
