@@ -19,9 +19,11 @@ def add_data_args(ap):
     ap.add_argument("--scenes", type=int, default=0, help="0 = all remaining scenes")
     ap.add_argument("--start-scene", type=int, default=0)
     ap.add_argument("--max-targets", type=int, default=0, help="0 = all targets")
-    ap.add_argument("--im-size", type=int, default=256)
+    ap.add_argument("--im-size", type=int, default=256,
+                    help="render size; 256 or 512 also picks the released checkpoint")
     ap.add_argument("--weights", type=Path, default=None,
-                    help="local .safetensors/.pt; default downloads LeeYG/FlashLVSM from the Hub")
+                    help="local .safetensors/.pt; default downloads the --im-size checkpoint "
+                         "of LeeYG/FlashLVSM from the Hub")
     ap.add_argument("--out", type=Path, required=True, help="output json")
 
 

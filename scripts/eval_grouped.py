@@ -9,6 +9,7 @@ group. pq adds 50% pruning before block 2 and FP8.
 
 The paper's grouped-encoding numbers were produced with the
 fake-quant FP8 path, which is the default here; --fp8 native uses torch._scaled_mm.
+The paper reports grouped encoding for the 256x256 model only.
 """
 
 import argparse
@@ -37,7 +38,7 @@ def main():
 
     seed_all(0)
     dev = "cuda"
-    model, rend = build_model(args.weights, dev)
+    model, rend = build_model(args.weights, dev, im_size=args.im_size)
     mc = MetricsComputer(device=dev)
     rows = []
     for name, item in load_index(args.index, args.start_scene, args.scenes):

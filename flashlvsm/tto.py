@@ -11,7 +11,8 @@ Encoding"), restricted to the setting the paper reports:
     deployed path the same view selection, 50% pruning before block 2, and FP8 renderer
                   as a fake quant with a straight-through estimator (block 0 in BF16)
     optimizer     Adam, lr 1e-4, cosine to 5e-6
-    steps         500 / 1000 / 1500 / 2000 at 32 / 64 / 128 / 256 views
+    steps         500 / 1000 / 1500 / 2000 at 32 / 64 / 128 / 256 views (256x256 model);
+                  500 / 1000 / 1500 / 1500 for the 512x512 model
     evaluation    native FP8 (torch._scaled_mm) with the adapters applied unmerged
 
 Ported from the paper's TTO code with unused experimental branches removed (token
@@ -31,7 +32,13 @@ from flashlvsm.accel import KEEP_VIEWS, flash
 from flashlvsm.metrics import _ssim, create_window
 from flashlvsm.viewselect import gather_views
 
-PAPER_STEPS = {32: 500, 64: 1000, 128: 1500, 256: 2000}
+PAPER_STEPS = {32: 500, 64: 1000, 128: 1500, 256: 2000}          # 256x256 model
+PAPER_STEPS_512 = {32: 500, 64: 1000, 128: 1500, 256: 1500}      # 512x512 model
+
+
+def paper_steps(n_views, im_size=256):
+    """TTO steps used in the paper for this view count and render size (500 otherwise)."""
+    return (PAPER_STEPS_512 if im_size == 512 else PAPER_STEPS).get(n_views, 500)
 
 PAPER = SimpleNamespace(
     keep=KEEP_VIEWS, lr=1e-4, n_holdout=2, w_ssim=0.2, w_lpips=0.1,

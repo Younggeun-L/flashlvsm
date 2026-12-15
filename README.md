@@ -21,11 +21,12 @@ so the renderer stays fast however many input views there are.
 > Its model code is the starting point of this repository, and FlashLVSM makes the LagerNVS renderer target-aware.
 > We thank the LagerNVS authors for releasing their code and models.
 
-This repository has the inference code and the 256×256 model (DA3-Giant encoder + 6-block renderer) from the paper:
+This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
+the 256×256 model of the main results and the 512×512 model of Appendix B.8. It covers:
 
 - **Joint encoding** with view selection, token pruning and FP8 (the paper's main configuration)
 - **Grouped encoding** for many input views
-- **LoRA test-time optimization (TTO)** (appendix)
+- **LoRA test-time optimization (TTO)**
 
 ## Installation
 
@@ -43,23 +44,33 @@ On other GPUs, pass `--fp8 fake`.
 
 ## Weights
 
-The weights (`model.safetensors`, 5.4 GB, FP32) are on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM).
-They download automatically on first use. You can also download them yourself and pass the file with `--weights`:
+The weights are on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM) (5.4 GB each, FP32):
+
+| File | Resolution | Used for |
+|---|---|---|
+| `model.safetensors` | 256×256 | Main results (Tables 1–6), grouped encoding |
+| `model_512.safetensors` | 512×512 | Appendix B.8 (Tables 17–18) |
+
+Both have the same architecture, and the 512×512 model is the 256×256 model fine-tuned at 512×512.
+They download automatically on first use: the scripts pick the file from `--im-size` (256 by default).
+You can also download a file yourself and pass it with `--weights`:
 
 ```bash
 huggingface-cli download LeeYG/FlashLVSM model.safetensors --local-dir weights
+huggingface-cli download LeeYG/FlashLVSM model_512.safetensors --local-dir weights
 ```
 
 ```python
 from flashlvsm.model import build_model
-model, renderer = build_model()                 # downloads LeeYG/FlashLVSM
-# model, renderer = build_model("weights/model.safetensors")
+model, renderer = build_model()                 # 256×256, downloads LeeYG/FlashLVSM
+model, renderer = build_model(im_size=512)      # 512×512
+# model, renderer = build_model("weights/model_512.safetensors", im_size=512)
 ```
 
 ## Quick check (CPU, no data)
 
 ```bash
-python scripts/smoke_cpu.py [--encoder]
+python scripts/smoke_cpu.py [--im-size 512] [--encoder]
 ```
 
 It builds the full model with a strict load and runs view selection, grouping,
@@ -99,6 +110,24 @@ python scripts/run_tto.py --data-root $DATA \
 
 Shared options: `--scenes N --start-scene S` (to split scenes across GPUs), `--max-targets`, `--image-dir`, `--im-size`, `--weights`.
 
+### 512×512
+
+Add `--im-size 512` to `eval_joint.py` or `run_tto.py`. This loads `model_512.safetensors` and renders at 512×512;
+view selection, token pruning and FP8 are the same as at 256×256.
+
+```bash
+python scripts/eval_joint.py --data-root $DATA --im-size 512 \
+    --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
+    --modes dense pq --out results/joint512_64v.json
+
+python scripts/run_tto.py --data-root $DATA --im-size 512 \
+    --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
+    --out results/tto512_64v.json
+```
+
+The images are center-cropped and resized to 512×512, so use an image folder with a short side of at least 512 (`images_4` is 960×540).
+The paper reports grouped encoding only for the 256×256 model.
+
 ## Settings
 
 | Step | Setting |
@@ -107,7 +136,7 @@ Shared options: `--scenes N --start-scene S` (to split scenes across GPUs), `--m
 | Token pruning | Before renderer block 2, keep 50% of source tokens, scored by the head-summed cross-attention mass of block 2 |
 | FP8 | Renderer Linear layers in E4M3 with row-wise scales (75 of 91; block 0 stays BF16). Attention stays BF16 |
 | Grouped encoding | K = 6 views per group, ⌈V/K⌉ groups, each normalized and encoded separately. Each target uses the group with the closest mean camera center |
-| TTO | LoRA rank 8 on q, k, v, proj, fc1, fc2 (1.51M params). Leave-two-out on the context views, L1 + 0.2 (1 − SSIM) + 0.1 LPIPS, Adam 1e-4 cosine, 500/1000/1500/2000 steps for 32/64/128/256 views |
+| TTO | LoRA rank 8 on q, k, v, proj, fc1, fc2 (1.51M params). Leave-two-out on the context views, L1 + 0.2 (1 − SSIM) + 0.1 LPIPS, Adam 1e-4 cosine, 500/1000/1500/2000 steps for 32/64/128/256 views (1500 at 256 views for the 512×512 model) |
 
 View selection here reads the camera center and optical axis directly from c2w.
 For a few targets the selected 8 views can differ from the paper's implementation, so numbers may differ slightly in the last digit.
@@ -118,10 +147,11 @@ For **non-commercial research use only**. The FlashLVSM code and weights are und
 Parts adapted from LagerNVS are under the FAIR Noncommercial Research License, and `depth_anything_3/` is under Apache 2.0.
 See [LICENSE](LICENSE) and [LICENSE_lagernvs](LICENSE_lagernvs).
 
-## Acknowledgements
+## Related Projects
 
-This code builds on [LagerNVS](https://github.com/facebookresearch/lagernvs). `models/` and `data/camera_utils.py` are modified from it and keep its license headers.
-The encoder is [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3).
+- [LagerNVS](https://github.com/facebookresearch/lagernvs): this code builds on it. `models/` and `data/camera_utils.py` are modified from it and keep its license headers.
+- [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3): the encoder.
+
 Many thanks to both teams for open-sourcing their work.
 
 If you use this code, please also cite LagerNVS:

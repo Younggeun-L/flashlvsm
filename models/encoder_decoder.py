@@ -17,7 +17,7 @@ import torch.nn.functional as F
 from depth_anything_3.da3 import DepthAnything3
 from safetensors.torch import load_file
 
-from models.renderer_lager import Renderer
+from models.renderer import Renderer
 
 
 # -----------------------------------------------------------------------------
@@ -188,7 +188,7 @@ class Reconstructor2(nn.Module):
         # per view against 8160 target tokens, a ratio of 0.7, where the 256x256
         # quality setting has 10.1. Raising it restores that ratio so the source
         # stream -- the term pruning attacks -- is the dominant cost again.
-        da3_imsize = int(os.environ.get("LAGERNVS_DA3_IMSIZE", 504))
+        da3_imsize = int(os.environ.get("FLASHLVSM_DA3_IMSIZE", 504))
 
         if h > w:
             tgt_h = da3_imsize

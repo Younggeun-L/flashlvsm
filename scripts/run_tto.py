@@ -9,7 +9,8 @@ pruning + fake-quant FP8), then evaluate again with native FP8 and the adapters.
 
 Columns in the json:  vs = view selection only (BF16), pq = before TTO ("Ours"),
 tto = after TTO at the last step, at = every --eval-at step.
---steps defaults to the paper's 500 / 1000 / 1500 / 2000 for 32 / 64 / 128 / 256 views.
+--steps defaults to the paper's 500 / 1000 / 1500 / 2000 for 32 / 64 / 128 / 256 views
+(500 / 1000 / 1500 / 1500 with --im-size 512).
 """
 
 import argparse
@@ -38,21 +39,21 @@ def main():
     from flashlvsm.metrics import MetricsComputer
     from flashlvsm.model import build_model, encode
     from flashlvsm.scene import Scene, load_index, load_scene
-    from flashlvsm.tto import PAPER, PAPER_STEPS, deployed, evaluate_joint, tto_scene
+    from flashlvsm.tto import PAPER, deployed, evaluate_joint, paper_steps, tto_scene
     from flashlvsm.viewselect import CameraViewSelect
 
     cfg = copy.copy(PAPER)
     cfg.lr, cfg.lora_rank, cfg.lora_alpha = args.lr, args.lora_rank, float(args.lora_rank)
     seed_all(0)
     dev = "cuda"
-    model, rend = build_model(args.weights, dev)
+    model, rend = build_model(args.weights, dev, im_size=args.im_size)
     mc = MetricsComputer(device=dev)
     _ = mc.lpips_model
     rows = []
     for name, item in load_index(args.index, args.start_scene, args.scenes):
         ctx, tgt = item["context"], item["target"]
         tgt = tgt[:args.max_targets] if args.max_targets else tgt
-        steps = args.steps or PAPER_STEPS.get(len(ctx), 500)
+        steps = args.steps or paper_steps(len(ctx), args.im_size)
         images, c2w, K = load_scene(args.data_root, name, ctx, tgt, args.im_size, args.image_dir)
         sc = Scene(name, images, c2w, K, len(ctx), dev)
         S0, P = encode(model, sc.images[:sc.num_cond], torch.linalg.inv(sc.src_c2w), sc.K[:sc.num_cond])

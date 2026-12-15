@@ -5,9 +5,10 @@
   3. grouping: every view placed, groups of exactly K, duplicate counts
   4. renderer with pruning (token counts) + fake-quant FP8 (75 Linear) + a few LoRA TTO
      steps on random tokens (renderer runs in CPU BF16 autocast)
-  5. (--encoder) DA3 joint encoding of two random views
+  5. (--im-size 512) one full-size 512x512 render with pruning + fake-quant FP8
+  6. (--encoder) DA3 joint encoding of two random views
 
-    python scripts/smoke_cpu.py [--encoder]
+    python scripts/smoke_cpu.py [--im-size 512] [--encoder]
 """
 
 import argparse
@@ -134,29 +135,61 @@ def check_renderer(rend):
     assert not any(isinstance(m, (QuantLinear, lora._LoRAWrap)) for m in rend.modules())
 
 
-def check_encoder(model):
+def check_full_size(rend, size):
+    """One render at the real token counts: 8 x 1296 source tokens, (size / 8)^2 target tokens."""
+    from flashlvsm.accel import flash, N_FP8
+    from flashlvsm.quant_renderer import QuantLinear
+    from flashlvsm.scene import Scene
+    from flashlvsm.viewselect import CameraViewSelect, gather_views
+    P, keep, V = 1296, 8, 12
+    c2w = trajectory(V + 1)
+    f = 0.9 * size
+    K = torch.tensor([[f, 0, size / 2], [0, f, size / 2], [0, 0, 1]]).repeat(V + 1, 1, 1)
+    sc = Scene("synthetic", torch.rand(V + 1, 3, size, size), c2w, K, V, device="cpu")
+    S0 = torch.randn(V * P, 768) * 0.5
+    vs = CameraViewSelect(sc.src_c2w)
+    report = []
+    t0 = time.time()
+    with torch.autocast("cpu", dtype=torch.bfloat16), torch.no_grad():
+        Z = gather_views(S0, vs.pick(sc.tgt_c2w, keep)[0], V, P, 768).to(torch.bfloat16)
+        with flash(rend, P, keep, fp8_mode="fake", hw=sc.hw, device="cpu", report=report):
+            nq = sum(isinstance(m, QuantLinear) for m in rend.modules())
+            out = rend(Z, sc.rays(V)).float()
+    assert tuple(out.shape) == (1, 1, 3, size, size), tuple(out.shape)
+    assert nq == N_FP8, nq
+    assert set(report) == {(keep * P, keep * P // 2)}, set(report)
+    assert bool(torch.isfinite(out).all())
+    print(f"[5] full size: out {tuple(out.shape)}, {(size // 8) ** 2} target tokens, pruning "
+          f"{report[0][0]} -> {report[0][1]}, {nq} Linear fake-FP8, {time.time() - t0:.0f}s on CPU")
+
+
+def check_encoder(model, size):
     from flashlvsm.model import encode
     c2w = trajectory(2)
-    K = torch.tensor([[230., 0, 128], [0, 230., 128], [0, 0, 1]]).repeat(2, 1, 1)
+    f = 0.9 * size
+    K = torch.tensor([[f, 0, size / 2], [0, f, size / 2], [0, 0, 1]]).repeat(2, 1, 1)
     t0 = time.time()
     with torch.autocast("cpu", dtype=torch.bfloat16):
-        z, P = encode(model, torch.rand(2, 3, 256, 256), torch.linalg.inv(c2w), K)
-    print(f"[5] DA3 encoder: tokens {tuple(z.shape)}, P = {P}, {time.time() - t0:.0f}s on CPU")
+        z, P = encode(model, torch.rand(2, 3, size, size), torch.linalg.inv(c2w), K)
+    assert P == 1296, P
+    print(f"[6] DA3 encoder: tokens {tuple(z.shape)}, P = {P}, {time.time() - t0:.0f}s on CPU")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", default=None, help="local .safetensors/.pt; default = download from the Hub")
+    ap.add_argument("--im-size", type=int, default=256, choices=[256, 512],
+                    help="which released checkpoint to check")
     ap.add_argument("--encoder", action="store_true")
     args = ap.parse_args()
     torch.manual_seed(0)
     torch.set_num_threads(min(16, os.cpu_count()))
     from flashlvsm.model import build_model, load_weights
-    sd, cfg = load_weights(args.weights)
+    sd, cfg = load_weights(args.weights, args.im_size)
     print(f"[1] weights: {len(sd)} tensors, {sum(v.numel() for v in sd.values()) / 1e6:.1f}M "
           f"params, keys {sorted({k.split('.')[0] for k in sd})}, config {cfg}")
     del sd
-    model, rend = build_model(args.weights, device="cpu", with_encoder=True)
+    model, rend = build_model(args.weights, device="cpu", with_encoder=True, im_size=args.im_size)
     print("[1] strict load OK: encoder "
           f"{sum(p.numel() for p in model.reconstructor.parameters()) / 1e6:.1f}M, renderer "
           f"{sum(p.numel() for p in rend.parameters()) / 1e6:.1f}M params, "
@@ -164,8 +197,10 @@ def main():
     check_viewselect()
     check_grouping()
     check_renderer(rend)
+    if args.im_size != 256:
+        check_full_size(rend, args.im_size)
     if args.encoder:
-        check_encoder(model)
+        check_encoder(model, args.im_size)
     print("all CPU checks passed")
 
 

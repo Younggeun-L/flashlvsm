@@ -36,7 +36,7 @@ def main():
 
     seed_all(0)
     dev = "cuda"
-    model, rend = build_model(args.weights, dev)
+    model, rend = build_model(args.weights, dev, im_size=args.im_size)
     mc = MetricsComputer(device=dev)
     rows = []
     for name, item in load_index(args.index, args.start_scene, args.scenes):

@@ -1,4 +1,9 @@
-"""Build the DA3-giant + 6-block renderer model and load the FlashLVSM 256x256 weights."""
+"""Build the DA3-giant + 6-block renderer model and load the FlashLVSM weights.
+
+Two checkpoints share this architecture (patch 8, 6 renderer blocks):
+    256x256   model.safetensors       the model of the paper's main results
+    512x512   model_512.safetensors   fine-tuned at 512x512 (paper App. B.8)
+"""
 
 import json
 import os
@@ -7,17 +12,21 @@ import torch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HF_REPO = "LeeYG/FlashLVSM"          # Hugging Face model repo
-HF_FILE = "model.safetensors"
-DEFAULT_WEIGHTS = None               # None = download HF_REPO/HF_FILE (cached by huggingface_hub)
+HF_FILES = {256: "model.safetensors", 512: "model_512.safetensors"}   # render size -> file
+HF_FILE = HF_FILES[256]
+DEFAULT_WEIGHTS = None               # None = download from HF_REPO (cached by huggingface_hub)
 
 
-def load_weights(path=DEFAULT_WEIGHTS):
+def load_weights(path=DEFAULT_WEIGHTS, im_size=256):
     """Returns (state_dict, config).
-    path: None (download from the Hub), a .safetensors file (config in its metadata),
-    or a .pt file holding {"model": state_dict, "config": {...}}."""
+    path: None (download the im_size checkpoint from the Hub), a .safetensors file (config
+    in its metadata), or a .pt file holding {"model": state_dict, "config": {...}}."""
     if path is None:
+        if im_size not in HF_FILES:
+            raise ValueError(f"no released weights for im_size={im_size}; released sizes are "
+                             f"{sorted(HF_FILES)}. Pass a weight file to use another size.")
         from huggingface_hub import hf_hub_download
-        path = hf_hub_download(HF_REPO, HF_FILE)
+        path = hf_hub_download(HF_REPO, HF_FILES[im_size])
     path = str(path)
     if path.endswith(".safetensors"):
         from safetensors import safe_open
@@ -29,11 +38,17 @@ def load_weights(path=DEFAULT_WEIGHTS):
     return ck["model"], ck.get("config", {})
 
 
-def build_model(weights=DEFAULT_WEIGHTS, device="cuda", with_encoder=True):
-    """Returns (model, renderer). Everything frozen and in eval mode; strict load."""
-    from models.encoder_decoder_lager import EncDec_VitB8_2
+def build_model(weights=DEFAULT_WEIGHTS, device="cuda", with_encoder=True, im_size=256):
+    """Returns (model, renderer). Everything frozen and in eval mode; strict load.
+    im_size (256 or 512) picks the checkpoint when weights is None. With a weight file it
+    is only checked against the file's config."""
+    from models.encoder_decoder import EncDec_VitB8_2
 
-    sd, cfg = load_weights(weights)
+    sd, cfg = load_weights(weights, im_size)
+    if cfg.get("im_size") not in (None, im_size):
+        import warnings
+        warnings.warn(f"weights were trained at {cfg['im_size']}x{cfg['im_size']} but "
+                      f"im_size={im_size} was requested", stacklevel=2)
     model = EncDec_VitB8_2(
         freeze_da3=False,
         pretrained_da3=False,           # weights come from the file

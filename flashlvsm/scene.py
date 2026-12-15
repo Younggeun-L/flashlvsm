@@ -1,4 +1,4 @@
-"""Fixed-index scene loading with the original LagerNVS evaluation preprocessing.
+"""Fixed-index scene loading with the evaluation preprocessing used in the paper.
 
 Loader from the paper's evaluation code (checked to reproduce the training-code
 dataset's target GT, source c2w and intrinsics exactly): center crop + bilinear antialias
