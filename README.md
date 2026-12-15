@@ -16,6 +16,8 @@
 [![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b)](https://arxiv.org/abs/XXXX.XXXXX)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-ffcc4d)](https://huggingface.co/LeeYG/FlashLVSM)
 
+</div>
+
 https://github.com/user-attachments/assets/61a828bc-8077-4235-a6fc-35ba487b6041
 
 This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
