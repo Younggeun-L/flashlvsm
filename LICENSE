@@ -5,8 +5,9 @@ FlashLVSM is released for non-commercial research use only.
    Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0):
    https://creativecommons.org/licenses/by-nc/4.0/legalcode
 
-2. models/ and data/camera_utils.py are modified from LagerNVS and remain under the
-   FAIR Noncommercial Research License; see LICENSE_lagernvs.
+2. models/, data/camera_utils.py and scripts/download_dl3dv.py are modified from
+   LagerNVS and remain under the FAIR Noncommercial Research License; see
+   LICENSE_lagernvs.
 
 3. depth_anything_3/ is from Depth Anything 3 (Apache License 2.0;
    https://www.apache.org/licenses/LICENSE-2.0). The weights include a fine-tuned

@@ -7,6 +7,7 @@ huggingface_hub>=0.25,<2
 safetensors>=0.4,<1
 addict>=2.4,<3
 Pillow>=9
+tqdm>=4
 lpips==0.1.4
 # torch / torchvision are not pinned here: install the build for your CUDA first
 # (tested with torch 2.8.0 + cu128)

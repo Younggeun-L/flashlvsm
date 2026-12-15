@@ -1,11 +1,15 @@
 <div align="center">
+<h1>FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting</h1>
 
-# FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting
+[Younggeun Lee](https://github.com/Younggeun-L)<sup>1,\*</sup>, [Byeonghyeon Lee](https://github.com/benhenryL)<sup>2,\*</sup>, [Seungtae Nam](https://github.com/stnamjef)<sup>2</sup>, [Seungryong Lee](https://github.com/sngryongLee)<sup>1</sup>, [Jungwoo Kim](https://github.com/jungcow)<sup>2</sup>,<br>
+[Woonho Ko](https://github.com/kowoonho)<sup>2</sup>, [Solgil Oh](https://github.com/calisolo)<sup>3</sup>, [Jiaolong Yang](https://jlyang.org/)<sup>4</sup>, [Eunbyung Park](https://silverbottlep.github.io/)<sup>2</sup>
 
-Younggeun Lee<sup>1,\*</sup>, Byeonghyeon Lee<sup>2,\*</sup>, Seungtae Nam<sup>2</sup>, Seungryong Lee<sup>1</sup>, Jungwoo Kim<sup>2</sup>,<br>
-Woonho Ko<sup>2</sup>, Solgil Oh<sup>3</sup>, Jiaolong Yang<sup>4</sup>, Eunbyung Park<sup>2</sup>
+<sup>1</sup>Sungkyunkwan University &nbsp; <sup>2</sup>Yonsei University &nbsp; <sup>3</sup>CJ 4DPLEX &nbsp; <sup>4</sup>Microsoft Research
 
-<sup>1</sup>Sungkyunkwan University &nbsp; <sup>2</sup>Yonsei University &nbsp; <sup>3</sup>CJ 4DPLEX &nbsp; <sup>4</sup>Microsoft Research &nbsp; <sup>\*</sup>Equal contribution
+\*Equal contribution
+</div>
+
+<div align="center">
 
 <!-- TODO: replace XXXX.XXXXX with the arXiv id -->
 [![Project Page](https://img.shields.io/badge/Project-Page-0d9488)](https://younggeun-l.github.io/flashlvsm/)
@@ -14,12 +18,11 @@ Woonho Ko<sup>2</sup>, Solgil Oh<sup>3</sup>, Jiaolong Yang<sup>4</sup>, Eunbyun
 
 </div>
 
-**TL;DR** Each novel view reads only a fixed budget of target-relevant source views and tokens,
-so the renderer stays fast however many input views there are.
-
-> FlashLVSM is built on **[LagerNVS](https://szymanowiczs.github.io/lagernvs)** ([code](https://github.com/facebookresearch/lagernvs)) by Szymanowicz et al.
-> Its model code is the starting point of this repository, and FlashLVSM makes the LagerNVS renderer target-aware.
-> We thank the LagerNVS authors for releasing their code and models.
+<!-- Demo video. For an inline player, drag assets/demo.mp4 into this file in the GitHub web editor
+     and replace the block below with the link GitHub inserts. -->
+<div align="center">
+  <a href="assets/demo.mp4"><img src="assets/demo_poster.jpg" alt="FlashLVSM demo video (click to play)" width="80%"></a>
+</div>
 
 This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
 the 256×256 model of the main results and the 512×512 model of the appendix. It covers:
@@ -67,31 +70,43 @@ model, renderer = build_model(im_size=512)      # 512×512
 # model, renderer = build_model("weights/model_512.safetensors", im_size=512)
 ```
 
-## Quick check (CPU, no data)
-
-```bash
-python scripts/smoke_cpu.py [--im-size 512] [--encoder]
-```
-
-It builds the full model with a strict load and runs view selection, grouping,
-the pruned + FP8 renderer and a few TTO steps on random inputs.
-
 ## Data
 
-The scripts read the DL3DV layout: `<root>/<scene>/transforms.json` and `<root>/<scene>/images_4/`.
+Evaluation uses [DL3DV](https://github.com/DL3DV-10K/Dataset). The scripts read `<root>/<scene>/transforms.json` and `<root>/<scene>/images_4/`.
+
+1. Request access to [DL3DV/DL3DV-ALL-960P](https://huggingface.co/datasets/DL3DV/DL3DV-ALL-960P) and [DL3DV/DL3DV-10K-Benchmark](https://huggingface.co/datasets/DL3DV/DL3DV-10K-Benchmark) on Hugging Face, then log in with `huggingface-cli login`.
+2. Download the test scenes (140 scenes, a few hundred MB each):
+
+```bash
+export DATA=/path/to/DL3DV
+
+python scripts/download_dl3dv.py --output-dir $DATA \
+    --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json
+```
+
+The script reads the scene names from the index file. Most scenes come from DL3DV-ALL-960P, and five that are missing there come from DL3DV-10K-Benchmark.
+Scenes already on disk are skipped. All index files below use the same 140 scenes, so one download covers them.
+
+```
+$DATA/
+└── <batch>/<scene>/
+    ├── images_4/
+    │   ├── frame_00001.png
+    │   └── ...
+    └── transforms.json
+```
+
 Context/target splits are in `assets/indices/`:
 
 | File | Split |
 |---|---|
 | `dl3dv_{2,4,6}v.json` | DL3DV, 2/4/6 input views |
-| `dl3dv_longlrm_fold8_ctx{32,64,128}v_tgtall.json`, `..._ctx256v_tgtall_139.json` | DL3DV, 32–256 input views (Long-LRM split) |
-| `crossdata/{mipnerf360,tandt}_{32,64,128}v_lin.json` | Mip-NeRF 360 and Tanks and Temples, same layout |
+| `dl3dv_longlrm_fold8_ctx{32,64,128}v_tgtall.json`, `..._ctx256v_tgtall_139.json` | DL3DV, 32–256 input views |
+| `crossdata/{mipnerf360,tandt}_{32,64,128}v_lin.json` | Mip-NeRF 360 and Tanks and Temples, same layout (data not downloaded by the script) |
 
 ## Evaluation
 
 ```bash
-DATA=/path/to/DL3DV   # <DATA>/<scene>/transforms.json, <DATA>/<scene>/images_4/
-
 # Joint encoding: dense (all views) / vs (view selection) / pq (view selection + pruning + FP8 = Ours)
 python scripts/eval_joint.py --data-root $DATA \
     --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
@@ -128,19 +143,6 @@ python scripts/run_tto.py --data-root $DATA --im-size 512 \
 The images are center-cropped and resized to 512×512, so use an image folder with a short side of at least 512 (`images_4` is 960×540).
 The paper reports grouped encoding only for the 256×256 model.
 
-## Settings
-
-| Step | Setting |
-|---|---|
-| View selection | `w = relu(d_t·d_s) · exp(-‖C_t − C_s‖ / (0.5 σ))`, σ = mean pairwise source camera distance, top 8 views per target. C = camera center, d = optical axis (from c2w, OpenCV) |
-| Token pruning | Before renderer block 2, keep 50% of source tokens, scored by the head-summed cross-attention mass of block 2 |
-| FP8 | Renderer Linear layers in E4M3 with row-wise scales (75 of 91; block 0 stays BF16). Attention stays BF16 |
-| Grouped encoding | K = 6 views per group, ⌈V/K⌉ groups, each normalized and encoded separately. Each target uses the group with the closest mean camera center |
-| TTO | LoRA rank 8 on q, k, v, proj, fc1, fc2 (1.51M params). Leave-two-out on the context views, L1 + 0.2 (1 − SSIM) + 0.1 LPIPS, Adam 1e-4 cosine, 500/1000/1500/2000 steps for 32/64/128/256 views (1500 at 256 views for the 512×512 model) |
-
-View selection here reads the camera center and optical axis directly from c2w.
-For a few targets the selected 8 views can differ from the paper's implementation, so numbers may differ slightly in the last digit.
-
 ## License
 
 For **non-commercial research use only**. The FlashLVSM code and weights are under CC BY-NC 4.0.
@@ -149,7 +151,7 @@ See [LICENSE](LICENSE) and [LICENSE_lagernvs](LICENSE_lagernvs).
 
 ## Related Projects
 
-- [LagerNVS](https://github.com/facebookresearch/lagernvs): this code builds on it. `models/` and `data/camera_utils.py` are modified from it and keep its license headers.
+- [LagerNVS](https://github.com/facebookresearch/lagernvs): this code builds on it. `models/`, `data/camera_utils.py` and `scripts/download_dl3dv.py` are modified from it and keep its license headers.
 - [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3): the encoder.
 
 Many thanks to both teams for open-sourcing their work.
