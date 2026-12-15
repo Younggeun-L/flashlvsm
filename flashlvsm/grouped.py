@@ -1,4 +1,4 @@
-"""Grouped source encoding (paper Sec. 4.5 / App. "Grouped Source Encoding").
+"""Grouped source encoding.
 
 Source views are split into spatially local groups of K (6 in the paper), each group is
 normalized with the training-time camera convention and encoded on its own, and every

@@ -1,5 +1,4 @@
-"""Optional test-time optimization (paper App. "Optional Test-Time Optimization with Joint
-Encoding"), restricted to the setting the paper reports:
+"""Optional test-time optimization, restricted to the setting the paper reports:
 
     method        LoRA on the frozen renderer (rlora); encoder, renderer weights and the
                   cached source tokens stay frozen

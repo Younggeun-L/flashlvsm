@@ -2,7 +2,7 @@
 
 Two checkpoints share this architecture (patch 8, 6 renderer blocks):
     256x256   model.safetensors       the model of the paper's main results
-    512x512   model_512.safetensors   fine-tuned at 512x512 (paper App. B.8)
+    512x512   model_512.safetensors   fine-tuned at 512x512 (paper appendix)
 """
 
 import json

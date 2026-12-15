@@ -1,4 +1,4 @@
-"""Feed-forward evaluation with grouped source encoding (paper Sec. 4.5, no TTO).
+"""Feed-forward evaluation with grouped source encoding (no TTO).
 
 Source views are split into spatially local groups of --set-views (6 in the paper), each
 group is normalized and encoded on its own, and each target renders from its nearest

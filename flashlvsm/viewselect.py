@@ -1,4 +1,4 @@
-"""Geometry-guided view selection from the input cameras (paper Eq. 2).
+"""Geometry-guided view selection from the input cameras.
 
     w_{t,s} = max(0, d_t . d_s) * exp(-||C_t - C_s|| / (tau * sigma))
 

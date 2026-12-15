@@ -1,4 +1,4 @@
-"""Optional LoRA test-time optimization with joint encoding (paper Table "tto").
+"""Optional LoRA test-time optimization with joint encoding.
 
 Per scene: encode all context views once, evaluate before TTO, optimize fresh LoRA
 adapters on the held-out-view loss under the deployed arithmetic (view selection +

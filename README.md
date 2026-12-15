@@ -22,7 +22,7 @@ so the renderer stays fast however many input views there are.
 > We thank the LagerNVS authors for releasing their code and models.
 
 This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
-the 256×256 model of the main results and the 512×512 model of Appendix B.8. It covers:
+the 256×256 model of the main results and the 512×512 model of the appendix. It covers:
 
 - **Joint encoding** with view selection, token pruning and FP8 (the paper's main configuration)
 - **Grouped encoding** for many input views
@@ -48,8 +48,8 @@ The weights are on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM) (5.4 G
 
 | File | Resolution | Used for |
 |---|---|---|
-| `model.safetensors` | 256×256 | Main results (Tables 1–6), grouped encoding |
-| `model_512.safetensors` | 512×512 | Appendix B.8 (Tables 17–18) |
+| `model.safetensors` | 256×256 | Main results, grouped encoding |
+| `model_512.safetensors` | 512×512 | 512×512 results in the appendix |
 
 Both have the same architecture, and the 512×512 model is the 256×256 model fine-tuned at 512×512.
 They download automatically on first use: the scripts pick the file from `--im-size` (256 by default).

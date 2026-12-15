@@ -5,7 +5,7 @@
     with flash(rend, P, 8, fp8="fake"):                       # fake quant + STE, for TTO
         ...
 
-Settings (paper Sec. 3.3-3.4):
+Settings (as in the paper):
   pruning  before renderer block 2, keep 50% of the source tokens, score = head-summed
            attention mass from block 2's cross-attention projections (headsum_mass,
            score_from="next"), no redundancy / geometry terms
