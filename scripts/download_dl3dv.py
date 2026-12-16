@@ -3,7 +3,7 @@
 # which is licensed under Creative Commons Attribution-NonCommercial 4.0
 # International (CC BY-NC 4.0).
 # Modifications are Copyright (c) Meta Platforms, Inc. and affiliates,
-# licensed under the license found in the LICENSE_lagernvs file in the root
+# licensed under the license found in the LICENSE_FAIR_NC file in the root
 # directory of this source tree.
 #
 # Modified for FlashLVSM from LagerNVS: https://github.com/facebookresearch/lagernvs

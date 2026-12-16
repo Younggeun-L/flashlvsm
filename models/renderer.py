@@ -2,7 +2,7 @@
 # All rights reserved.
 #
 # This source code is licensed under the license found in the
-# LICENSE_lagernvs file in the root directory of this source tree.
+# LICENSE_FAIR_NC file in the root directory of this source tree.
 #
 # Modified for FlashLVSM from LagerNVS: https://github.com/facebookresearch/lagernvs
 

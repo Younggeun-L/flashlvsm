@@ -136,7 +136,7 @@ The images are center-cropped and resized to 512×512, so use an image folder wi
 
 For **non-commercial research use only**. The FlashLVSM code and weights are under CC BY-NC 4.0.
 Parts adapted from LagerNVS are under the FAIR Noncommercial Research License, and `depth_anything_3/` is under Apache 2.0.
-See [LICENSE](LICENSE) and [LICENSE_lagernvs](LICENSE_lagernvs).
+See [LICENSE](LICENSE) and [LICENSE_FAIR_NC](LICENSE_FAIR_NC).
 
 ## Related Projects
 
