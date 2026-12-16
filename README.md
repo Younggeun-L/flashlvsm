@@ -24,7 +24,6 @@ This repository has the inference code and two models (DA3-Giant encoder + 6-blo
 the 256×256 model of the main results and the 512×512 model of the appendix. It covers:
 
 - **Joint encoding** with view selection, token pruning and FP8 (the paper's main configuration)
-- **Grouped encoding** for many input views
 - **LoRA test-time optimization (TTO)**
 
 ## Installation
@@ -47,7 +46,7 @@ The weights are on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM) (5.4 G
 
 | File | Resolution | Used for |
 |---|---|---|
-| `model.safetensors` | 256×256 | Main results, grouped encoding |
+| `model.safetensors` | 256×256 | Main results |
 | `model_512.safetensors` | 512×512 | 512×512 results in the appendix |
 
 Both have the same architecture, and the 512×512 model is the 256×256 model fine-tuned at 512×512.
@@ -108,11 +107,6 @@ python scripts/eval_joint.py --data-root $DATA \
     --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
     --modes dense pq --out results/joint_64v.json
 
-# Grouped encoding (K = 6 views per group)
-python scripts/eval_grouped.py --data-root $DATA \
-    --index assets/indices/dl3dv_longlrm_fold8_ctx256v_tgtall_139.json \
-    --set-views 6 --modes raw pq --out results/grouped6_256v.json
-
 # LoRA TTO, evaluated at the given steps
 python scripts/run_tto.py --data-root $DATA \
     --index assets/indices/dl3dv_longlrm_fold8_ctx128v_tgtall.json \
@@ -137,7 +131,6 @@ python scripts/run_tto.py --data-root $DATA --im-size 512 \
 ```
 
 The images are center-cropped and resized to 512×512, so use an image folder with a short side of at least 512 (`images_4` is 960×540).
-The paper reports grouped encoding only for the 256×256 model.
 
 ## License
 

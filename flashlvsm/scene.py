@@ -19,7 +19,29 @@ from PIL import Image
 from torchvision import transforms as T
 
 from data import camera_utils
-from flashlvsm.grouped import normalize_set
+
+
+def normalize_set(c2w):
+    """Return local c2w, original anchor, and source-only translation scale."""
+    poses = c2w.detach().float().cpu().clone()
+    anchor = poses[0].clone()
+    local = torch.linalg.inv(anchor)[None] @ poses
+    scale = 1.35 * local[:, :3, 3].norm(dim=-1).max()
+    if len(poses) == 1 or float(scale) == 0.0:
+        scale = torch.tensor(1.0)
+    local[:, :3, 3] /= scale
+    # A short-baseline set can amplify FP32 anchor cancellation after scaling.
+    if float((local[0] - torch.eye(4)).abs().max()) >= 2e-5:
+        anchor = anchor.double()
+        local = torch.linalg.inv(anchor)[None] @ poses.double()
+        scale = 1.35 * local[:, :3, 3].norm(dim=-1).max()
+        if len(poses) == 1 or float(scale) == 0.0:
+            scale = torch.tensor(1.0, dtype=torch.float64)
+        local[:, :3, 3] /= scale
+    residual = float((local[0] - torch.eye(4, dtype=local.dtype)).abs().max())
+    if residual >= 2e-5 or not bool(torch.isfinite(local).all()):
+        raise ValueError(f"Camera normalization failed, anchor residual={residual}, scale={float(scale)}")
+    return local.float(), anchor, scale
 
 
 def load_index(path, start=0, count=0):

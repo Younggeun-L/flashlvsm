@@ -2,11 +2,10 @@
 
   1. the FlashLVSM weights (Hub or --weights) build the full model with a strict load
   2. camera view selection vs the old Plücker-ray selection on a synthetic trajectory
-  3. grouping: every view placed, groups of exactly K, duplicate counts
-  4. renderer with pruning (token counts) + fake-quant FP8 (75 Linear) + a few LoRA TTO
+  3. renderer with pruning (token counts) + fake-quant FP8 (75 Linear) + a few LoRA TTO
      steps on random tokens (renderer runs in CPU BF16 autocast)
-  5. (--im-size 512) one full-size 512x512 render with pruning + fake-quant FP8
-  6. (--encoder) DA3 joint encoding of two random views
+  4. (--im-size 512) one full-size 512x512 render with pruning + fake-quant FP8
+  5. (--encoder) DA3 joint encoding of two random views
 
     python scripts/smoke_cpu.py [--im-size 512] [--encoder]
 """
@@ -83,19 +82,6 @@ def check_viewselect():
           f"identical 8-view sets {same:.0%} of targets, view overlap {overlap:.1%}")
 
 
-def check_grouping():
-    from flashlvsm.grouped import GroupedBank
-    for V in (32, 64, 128, 256):
-        c2w = trajectory(V, seed=V)
-        K = torch.eye(3).repeat(V, 1, 1)
-        b = GroupedBank(c2w, K, 6)
-        flat = b.groups.flatten().tolist()
-        assert sorted(set(flat)) == list(range(V)) and b.groups.shape[1] == 6
-        assert all(float((lc[0] - torch.eye(4)).abs().max()) < 2e-5 for lc in b.local_c2w)
-        print(f"[3] grouping {V:3d} views -> {b.n_groups:2d} groups of 6, "
-              f"{len(flat) - V} duplicated, {b.grouping_seconds * 1e3:.0f} ms")
-
-
 def check_renderer(rend):
     from types import SimpleNamespace
     from flashlvsm.accel import flash, N_FP8
@@ -120,7 +106,7 @@ def check_renderer(rend):
     assert nq == N_FP8, nq
     assert set(report) == {(keep * P, keep * P // 2)}, set(report)
     assert not any(isinstance(m, QuantLinear) for m in rend.modules())
-    print(f"[4] renderer: out {tuple(base.shape)}, pruning {report[0][0]} -> {report[0][1]} "
+    print(f"[3] renderer: out {tuple(base.shape)}, pruning {report[0][0]} -> {report[0][1]} "
           f"tokens before block 2, {nq} Linear fake-FP8 (block 0 BF16), "
           f"|PQ - BF16| mean {float((pq - base).abs().mean()):.4f}")
     cfg = SimpleNamespace(**{**vars(PAPER), "w_lpips": 0.0, "log_every": 1})
@@ -129,7 +115,7 @@ def check_renderer(rend):
         lstate, snaps = tto_scene(rend, S0, P, sc, vs, 3, cfg, log=lambda s: print("   ", s))
     nB = sum(float(B.abs().sum()) > 0 for _, B in snaps[3].values())
     from flashlvsm import lora
-    print(f"[4] TTO: {len(lstate['ab'])} adapted Linear, {lora.n_params(lstate) / 1e6:.3f}M "
+    print(f"[3] TTO: {len(lstate['ab'])} adapted Linear, {lora.n_params(lstate) / 1e6:.3f}M "
           f"params (rank 8), {nB} B matrices moved after 3 steps, {time.time() - t0:.0f}s "
           f"(LPIPS term off on CPU)")
     assert not any(isinstance(m, (QuantLinear, lora._LoRAWrap)) for m in rend.modules())
@@ -159,7 +145,7 @@ def check_full_size(rend, size):
     assert nq == N_FP8, nq
     assert set(report) == {(keep * P, keep * P // 2)}, set(report)
     assert bool(torch.isfinite(out).all())
-    print(f"[5] full size: out {tuple(out.shape)}, {(size // 8) ** 2} target tokens, pruning "
+    print(f"[4] full size: out {tuple(out.shape)}, {(size // 8) ** 2} target tokens, pruning "
           f"{report[0][0]} -> {report[0][1]}, {nq} Linear fake-FP8, {time.time() - t0:.0f}s on CPU")
 
 
@@ -172,7 +158,7 @@ def check_encoder(model, size):
     with torch.autocast("cpu", dtype=torch.bfloat16):
         z, P = encode(model, torch.rand(2, 3, size, size), torch.linalg.inv(c2w), K)
     assert P == 1296, P
-    print(f"[6] DA3 encoder: tokens {tuple(z.shape)}, P = {P}, {time.time() - t0:.0f}s on CPU")
+    print(f"[5] DA3 encoder: tokens {tuple(z.shape)}, P = {P}, {time.time() - t0:.0f}s on CPU")
 
 
 def main():
@@ -195,7 +181,6 @@ def main():
           f"{sum(p.numel() for p in rend.parameters()) / 1e6:.1f}M params, "
           f"{len(rend.renderer_core.renderer_blocks)} blocks")
     check_viewselect()
-    check_grouping()
     check_renderer(rend)
     if args.im_size != 256:
         check_full_size(rend, args.im_size)
