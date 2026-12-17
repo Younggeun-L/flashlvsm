@@ -9,7 +9,7 @@ pruning + fake-quant FP8), then evaluate again with native FP8 and the adapters.
 
 Columns in the json:  vs = view selection only (BF16), pq = before TTO ("Ours"),
 tto = after TTO at the last step, at = every --eval-at step.
---steps defaults to the paper's 500 / 1000 / 1500 / 2000 for 32 / 64 / 128 / 256 views
+--steps defaults to 500 / 1000 / 1500 / 2000 for 32 / 64 / 128 / 256 views
 (500 / 1000 / 1500 / 1500 with --im-size 512).
 """
 
@@ -22,7 +22,7 @@ from _common import ROOT, add_data_args, seed_all, summarize, write_json  # noqa
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     add_data_args(ap)
-    ap.add_argument("--steps", type=int, default=0, help="0 = paper schedule for the view count")
+    ap.add_argument("--steps", type=int, default=0, help="0 = default schedule for the view count")
     ap.add_argument("--eval-at", type=int, nargs="*", default=[],
                     help="also evaluate these intermediate steps (snapshots of the same run)")
     ap.add_argument("--lr", type=float, default=1e-4)
@@ -39,10 +39,10 @@ def main():
     from flashlvsm.metrics import MetricsComputer
     from flashlvsm.model import build_model, encode
     from flashlvsm.scene import Scene, load_index, load_scene
-    from flashlvsm.tto import PAPER, deployed, evaluate_joint, paper_steps, tto_scene
+    from flashlvsm.tto import DEFAULT, deployed, evaluate_joint, default_steps, tto_scene
     from flashlvsm.viewselect import CameraViewSelect
 
-    cfg = copy.copy(PAPER)
+    cfg = copy.copy(DEFAULT)
     cfg.lr, cfg.lora_rank, cfg.lora_alpha = args.lr, args.lora_rank, float(args.lora_rank)
     seed_all(0)
     dev = "cuda"
@@ -53,7 +53,7 @@ def main():
     for name, item in load_index(args.index, args.start_scene, args.scenes):
         ctx, tgt = item["context"], item["target"]
         tgt = tgt[:args.max_targets] if args.max_targets else tgt
-        steps = args.steps or paper_steps(len(ctx), args.im_size)
+        steps = args.steps or default_steps(len(ctx), args.im_size)
         images, c2w, K = load_scene(args.data_root, name, ctx, tgt, args.im_size, args.image_dir)
         sc = Scene(name, images, c2w, K, len(ctx), dev)
         S0, P = encode(model, sc.images[:sc.num_cond], torch.linalg.inv(sc.src_c2w), sc.K[:sc.num_cond])

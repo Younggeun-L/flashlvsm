@@ -1,6 +1,6 @@
-"""Fixed-index scene loading with the evaluation preprocessing used in the paper.
+"""Fixed-index scene loading with the evaluation preprocessing.
 
-Loader from the paper's evaluation code (checked to reproduce the training-code
+Evaluation loader (checked to reproduce the training-code
 dataset's target GT, source c2w and intrinsics exactly): center crop + bilinear antialias
 resize to size x size, Blender -> OpenCV cameras, intrinsics adjusted for crop/resize,
 then the dataset's global normalization over the context views (first context camera =

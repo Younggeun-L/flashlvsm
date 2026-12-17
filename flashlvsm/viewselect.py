@@ -6,7 +6,7 @@ C is the camera origin (c2w translation) and d the viewing direction (c2w optica
 +z in the OpenCV convention the loaders use). sigma is the mean pairwise distance of the
 source camera centers (V x V mean, diagonal included), as in the evaluation code.
 
-This replaces the paper code's FastViewSelect, which recovered C and d from the Plücker ray map
+This replaces the earlier FastViewSelect, which recovered C and d from the Plücker ray map
 (least squares over every 8th ray for C, mean ray direction for d). C is the same
 quantity either way; d was the mean ray direction, which equals the optical axis when the
 principal point is at the image center and is within a fraction of a degree of it after

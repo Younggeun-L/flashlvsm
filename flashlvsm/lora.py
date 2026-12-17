@@ -1,8 +1,7 @@
 """LoRA adapters on the frozen renderer, as a second thing TTO can optimize.
 
-The feature arm (`dZ`) and this one repair different damage. Section 8 of the
-quantization study measured that TTO recovers 88% of *weight* quantization damage and
-0% of *activation* damage, and the reason is structural: `dZ` is one fixed vector per
+The feature arm (`dZ`) and this one repair different damage. We measured that TTO
+recovers 88% of *weight* quantization damage and 0% of *activation* damage, and the reason is structural: `dZ` is one fixed vector per
 scene, so it can cancel a fixed bias but not an error that is redrawn on every forward.
 A renderer adapter moves the weights themselves, which is the axis `dZ` cannot reach.
 

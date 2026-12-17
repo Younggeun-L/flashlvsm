@@ -1,11 +1,11 @@
-"""Token pruning + FP8 renderer with the paper settings fixed.
+"""Token pruning + FP8 renderer with fixed default settings.
 
     with flash(rend, tokens_per_view=P, n_views=8):            # native FP8 (torch._scaled_mm)
         img = rend(Z, rays)
     with flash(rend, P, 8, fp8="fake"):                       # fake quant + STE, for TTO
         ...
 
-Settings (as in the paper):
+Settings:
   pruning  before renderer block 2, keep 50% of the source tokens, score = head-summed
            attention mass from block 2's cross-attention projections (headsum_mass,
            score_from="next"), no redundancy / geometry terms
@@ -35,7 +35,7 @@ def pruning(rend, tokens_per_view, keep_ratio=PRUNE_RATIO, layer=PRUNE_LAYER, re
     if keep_ratio >= 1.0:
         yield
         return
-    # every argument spelled out, identical to the paper setting
+    # every argument spelled out, the default setting
     with source_pruning(
             rend, layer=layer, center=False, n_summary=0, summary_mode="rank",
             summary_weight="score", summary_renorm=True, prope_alpha=0.0, prope_temp=0.05,

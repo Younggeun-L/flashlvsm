@@ -49,10 +49,10 @@ On other GPUs, pass `--fp8 fake`.
 
 We provide two pretrained checkpoints on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM) (5.4 GB each, FP32).
 
-| Checkpoint | Resolution | Target Patch Size | Paper Reference |
-|---|---|---|---|
-| `model.safetensors` | 256×256 | 8 | Tables 2 and 6 |
-| `model_512.safetensors` | 512×512 | 8 | Tables 17 and 18 |
+| Checkpoint | Resolution | Target Patch Size |
+|---|---|---|
+| `model.safetensors` | 256×256 | 8 |
+| `model_512.safetensors` | 512×512 | 8 |
 
 Both models use a DA3-Giant encoder and a 6-block neural renderer.
 The 512×512 model is fine-tuned from the 256×256 checkpoint.

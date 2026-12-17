@@ -1,8 +1,8 @@
 """Build the DA3-giant + 6-block renderer model and load the FlashLVSM weights.
 
 Two checkpoints share this architecture (patch 8, 6 renderer blocks):
-    256x256   model.safetensors       the model of the paper's main results
-    512x512   model_512.safetensors   fine-tuned at 512x512 (paper appendix)
+    256x256   model.safetensors
+    512x512   model_512.safetensors   fine-tuned from the 256x256 model
 """
 
 import json

@@ -12,7 +12,7 @@ Two rules shape this, both from the hardware rather than from taste:
   BlockWise1x{16,32,128} -- note there is no per-channel option, for this reason.
 * **Weights are quantized because the GEMM needs both operands in the format**, not to
   save space. The renderer is 92.5M params, trivial next to the tokens. W stays frozen
-  and W_q is computed once (Quantization-Aware_TTO.md section 9).
+  and W_q is computed once.
 
 Scope splits, measured on this checkpoint (6 blocks, 91 Linear layers, 8 kept views):
 

@@ -46,7 +46,7 @@ def trajectory(n, seed=0):
 
 
 def old_plucker_geometry(plucker, stride=8, ridge=1e-6):
-    """The paper code's Plücker-ray camera recovery (plucker_camera_geometry), for comparison."""
+    """The earlier Plücker-ray camera recovery (plucker_camera_geometry), for comparison."""
     import einops
     p = plucker[..., ::stride, ::stride].float()
     m, d = p[:, :, :3], p[:, :, 3:]
@@ -86,7 +86,7 @@ def check_renderer(rend):
     from types import SimpleNamespace
     from flashlvsm.accel import flash, N_FP8
     from flashlvsm.quant_renderer import QuantLinear
-    from flashlvsm.tto import PAPER, tto_scene
+    from flashlvsm.tto import DEFAULT, tto_scene
     from flashlvsm.viewselect import CameraViewSelect, gather_views
 
     P, keep, hw, V = 144, 8, (64, 64), 12        # small token grid so the CPU run is quick
@@ -109,7 +109,7 @@ def check_renderer(rend):
     print(f"[3] renderer: out {tuple(base.shape)}, pruning {report[0][0]} -> {report[0][1]} "
           f"tokens before block 2, {nq} Linear fake-FP8 (block 0 BF16), "
           f"|PQ - BF16| mean {float((pq - base).abs().mean()):.4f}")
-    cfg = SimpleNamespace(**{**vars(PAPER), "w_lpips": 0.0, "log_every": 1})
+    cfg = SimpleNamespace(**{**vars(DEFAULT), "w_lpips": 0.0, "log_every": 1})
     t0 = time.time()
     with torch.autocast("cpu", dtype=torch.bfloat16):
         lstate, snaps = tto_scene(rend, S0, P, sc, vs, 3, cfg, log=lambda s: print("   ", s))

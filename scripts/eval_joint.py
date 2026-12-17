@@ -1,4 +1,4 @@
-"""Feed-forward evaluation with joint encoding (the paper's default configuration).
+"""Feed-forward evaluation with joint encoding (the default configuration).
 
 All context views are encoded together once; each target then reads the tokens of the 8
 views picked by camera-based view selection.
@@ -22,7 +22,7 @@ def main():
     add_data_args(ap)
     ap.add_argument("--modes", nargs="+", default=["vs", "pq"], choices=["dense", "vs", "pq"])
     ap.add_argument("--fp8", default="native", choices=["native", "fake"],
-                    help="pq arithmetic: native torch._scaled_mm (paper) or fake quant")
+                    help="pq arithmetic: native torch._scaled_mm (default) or fake quant")
     ap.add_argument("--keep", type=int, default=8, help="views per target")
     args = ap.parse_args()
 

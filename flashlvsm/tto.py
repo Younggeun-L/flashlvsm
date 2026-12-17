@@ -1,4 +1,4 @@
-"""Optional test-time optimization, restricted to the setting the paper reports:
+"""Optional test-time optimization, restricted to the default setting:
 
     method        LoRA on the frozen renderer (rlora); encoder, renderer weights and the
                   cached source tokens stay frozen
@@ -14,9 +14,9 @@
                   500 / 1000 / 1500 / 1500 for the 512x512 model
     evaluation    native FP8 (torch._scaled_mm) with the adapters applied unmerged
 
-Ported from the paper's TTO code with unused experimental branches removed (token
+Ported from the research code with unused experimental branches removed (token
 quantization, virtual-camera teacher, geometry priors, feature residual); they were off
-in the paper setting.
+in the default setting.
 """
 
 import contextlib
@@ -31,15 +31,15 @@ from flashlvsm.accel import KEEP_VIEWS, flash
 from flashlvsm.metrics import _ssim, create_window
 from flashlvsm.viewselect import gather_views
 
-PAPER_STEPS = {32: 500, 64: 1000, 128: 1500, 256: 2000}          # 256x256 model
-PAPER_STEPS_512 = {32: 500, 64: 1000, 128: 1500, 256: 1500}      # 512x512 model
+DEFAULT_STEPS = {32: 500, 64: 1000, 128: 1500, 256: 2000}          # 256x256 model
+DEFAULT_STEPS_512 = {32: 500, 64: 1000, 128: 1500, 256: 1500}      # 512x512 model
 
 
-def paper_steps(n_views, im_size=256):
-    """TTO steps used in the paper for this view count and render size (500 otherwise)."""
-    return (PAPER_STEPS_512 if im_size == 512 else PAPER_STEPS).get(n_views, 500)
+def default_steps(n_views, im_size=256):
+    """Default TTO steps for this view count and render size (500 otherwise)."""
+    return (DEFAULT_STEPS_512 if im_size == 512 else DEFAULT_STEPS).get(n_views, 500)
 
-PAPER = SimpleNamespace(
+DEFAULT = SimpleNamespace(
     keep=KEEP_VIEWS, lr=1e-4, n_holdout=2, w_ssim=0.2, w_lpips=0.1,
     lora_rank=8, lora_alpha=8.0,
     lora_targets=("q_proj", "k_proj", "v_proj", "proj", "fc1", "fc2"),
@@ -72,7 +72,7 @@ def image_loss(pred, gt, w_ssim=0.2, w_lpips=0.0):
     return loss, l1.detach()
 
 
-def tto_scene(rend, S0, P, scene, vs, steps, cfg=PAPER, snap_at=(), log=print):
+def tto_scene(rend, S0, P, scene, vs, steps, cfg=DEFAULT, snap_at=(), log=print):
     """Optimize fresh LoRA adapters for one scene. S0: (V*P, C) jointly encoded context
     tokens, vs: CameraViewSelect over the context cameras.
     Returns (lstate, {step: adapter snapshot})."""

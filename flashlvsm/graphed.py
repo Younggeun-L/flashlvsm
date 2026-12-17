@@ -4,7 +4,7 @@ The profiler said the renderer is launch-bound, not compute-bound: swapping in F
 CUDA kernel time from 10.60 to 7.77 ms per render (1.36x) while wall clock went the wrong
 way, 11.50 to 14.94 ms. GPU occupancy fell from 92% to 52% -- the card was waiting on the
 CPU to issue 91 layers' worth of extra launches. Capturing the whole render as one graph
-removes that, and is also how `README_SETUP.md`'s reference timings were taken.
+removes that.
 
 Capture needs fixed shapes and fixed addresses. Both hold here: every target renders from
 the same token count (keep * 1296) and the same ray map, so one graph serves them all.

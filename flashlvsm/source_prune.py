@@ -1,6 +1,6 @@
 """Cut source tokens once, mid-renderer, by a cross-attention score.
 
-Ported from the layer-2 pruner in `NOTE/layer2_qk_source_pruning.md`, which was written
+Ported from a layer-2 pruner that was written
 for a 12-block renderer. This one has 6 blocks, so "block 2 of 12" does not transfer and
 the cut layer has to be re-chosen by measurement -- hence `layer` is a parameter here and
 not a constant.
