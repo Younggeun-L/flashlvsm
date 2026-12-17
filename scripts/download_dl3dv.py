@@ -15,7 +15,7 @@
 Scenes named "<N>K/<hash>" come from DL3DV/DL3DV-ALL-960P (one zip per scene). The five
 "benchmark_missing_from_other_folders/<hash>" scenes are not in that repository and come
 from DL3DV/DL3DV-10K-Benchmark. Both are gated: request access on Hugging Face and log in
-(`huggingface-cli login`) first. Scenes already on disk are skipped, so the command can be
+(`hf auth login`) first. Scenes already on disk are skipped, so the command can be
 repeated and run once per index file.
 
 Result:

@@ -29,7 +29,7 @@ The repository provides:
 - **Pretrained models** at 256×256 and 512×512 resolutions
 - **Feed-forward inference** with target-aware view selection, token pruning, and FP8 quantization
 - **LoRA-based test-time optimization (TTO)**
-- **Evaluation scripts** for DL3DV and cross-dataset evaluation
+- **Evaluation scripts** for DL3DV
 
 ## Installation
 
@@ -64,11 +64,13 @@ hf download LeeYG/FlashLVSM model.safetensors --local-dir weights
 hf download LeeYG/FlashLVSM model_512.safetensors --local-dir weights
 ```
 
+To use a file you downloaded yourself, pass it with `--weights` (e.g. `--weights weights/model_512.safetensors --im-size 512`).
+
 ## Data
 
 Evaluation uses [DL3DV](https://github.com/DL3DV-10K/Dataset). The scripts read `<root>/<scene>/transforms.json` and `<root>/<scene>/images_4/`.
 
-1. Request access to [DL3DV/DL3DV-ALL-960P](https://huggingface.co/datasets/DL3DV/DL3DV-ALL-960P) and [DL3DV/DL3DV-10K-Benchmark](https://huggingface.co/datasets/DL3DV/DL3DV-10K-Benchmark) on Hugging Face, then log in with `huggingface-cli login`.
+1. Request access to [DL3DV/DL3DV-ALL-960P](https://huggingface.co/datasets/DL3DV/DL3DV-ALL-960P) and [DL3DV/DL3DV-10K-Benchmark](https://huggingface.co/datasets/DL3DV/DL3DV-10K-Benchmark) on Hugging Face, then log in with `hf auth login`.
 2. Download the test scenes (140 scenes, a few hundred MB each):
 
 ```bash
