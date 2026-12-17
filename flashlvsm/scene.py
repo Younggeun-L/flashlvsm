@@ -6,8 +6,7 @@ resize to size x size, Blender -> OpenCV cameras, intrinsics adjusted for crop/r
 then the dataset's global normalization over the context views (first context camera =
 identity, translations divided by 1.35 x the largest context camera distance).
 
-An index file maps scene -> {"context": [...], "target": [...]} (DL3DV layout; the
-Mip-NeRF 360 / T&T files in assets/indices/crossdata use the same layout).
+An index file maps scene -> {"context": [...], "target": [...]} (DL3DV layout).
 """
 
 import json

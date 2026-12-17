@@ -97,7 +97,6 @@ Context/target splits are in `assets/indices/`:
 |---|---|
 | `dl3dv_{2,4,6}v.json` | DL3DV, 2/4/6 input views |
 | `dl3dv_longlrm_fold8_ctx{32,64,128}v_tgtall.json`, `..._ctx256v_tgtall_139.json` | DL3DV, 32–256 input views |
-| `crossdata/{mipnerf360,tandt}_{32,64,128}v_lin.json` | Mip-NeRF 360 and Tanks and Temples, same layout (data not downloaded by the script) |
 
 ## Evaluation
 
