@@ -20,11 +20,16 @@
 
 https://github.com/user-attachments/assets/61a828bc-8077-4235-a6fc-35ba487b6041
 
-This repository has the inference code and two models (DA3-Giant encoder + 6-block renderer, target patch size 8) from the paper:
-the 256×256 model of the main results and the 512×512 model of the appendix. It covers:
+This repository contains the official implementation of **FlashLVSM**, an efficient neural rendering framework for novel view synthesis that maintains a fixed rendering token budget regardless of the number of input views.
 
-- **Joint encoding** with view selection, token pruning and FP8 (the paper's main configuration)
-- **LoRA test-time optimization (TTO)**
+By combining a lightweight neural renderer with target-aware view selection, token pruning, and mixed-precision inference, FlashLVSM achieves **142 FPS with 32 input views** and maintains approximately **140 FPS with up to 256 input views** at 256×256 resolution on a single RTX 5090.
+
+The repository provides:
+
+- **Pretrained models** at 256×256 and 512×512 resolutions
+- **Feed-forward inference** with target-aware view selection, token pruning, and FP8 quantization
+- **LoRA-based test-time optimization (TTO)**
+- **Evaluation scripts** for DL3DV and cross-dataset evaluation
 
 ## Installation
 
@@ -40,29 +45,23 @@ pip install -r requirements.txt
 Native FP8 uses row-wise `torch._scaled_mm`, which needs an FP8 GPU (e.g. RTX 5090, H100/B200).
 On other GPUs, pass `--fp8 fake`.
 
-## Weights
+## Pretrained Models
 
-The weights are on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM) (5.4 GB each, FP32):
+We provide two pretrained checkpoints on [Hugging Face](https://huggingface.co/LeeYG/FlashLVSM) (5.4 GB each, FP32).
 
-| File | Resolution | Used for |
-|---|---|---|
-| `model.safetensors` | 256×256 | Main results |
-| `model_512.safetensors` | 512×512 | 512×512 results in the appendix |
+| Checkpoint | Resolution | Target Patch Size | Paper Reference |
+|---|---|---|---|
+| `model.safetensors` | 256×256 | 8 | Tables 2 and 6 |
+| `model_512.safetensors` | 512×512 | 8 | Tables 17 and 18 |
 
-Both have the same architecture, and the 512×512 model is the 256×256 model fine-tuned at 512×512.
-They download automatically on first use: the scripts pick the file from `--im-size` (256 by default).
-You can also download a file yourself and pass it with `--weights`:
+Both models use a DA3-Giant encoder and a 6-block neural renderer.
+The 512×512 model is fine-tuned from the 256×256 checkpoint.
+
+Checkpoints are automatically downloaded on first use based on the `--im-size` argument (default: 256).
 
 ```bash
-huggingface-cli download LeeYG/FlashLVSM model.safetensors --local-dir weights
-huggingface-cli download LeeYG/FlashLVSM model_512.safetensors --local-dir weights
-```
-
-```python
-from flashlvsm.model import build_model
-model, renderer = build_model()                 # 256×256, downloads LeeYG/FlashLVSM
-model, renderer = build_model(im_size=512)      # 512×512
-# model, renderer = build_model("weights/model_512.safetensors", im_size=512)
+hf download LeeYG/FlashLVSM model.safetensors --local-dir weights
+hf download LeeYG/FlashLVSM model_512.safetensors --local-dir weights
 ```
 
 ## Data
@@ -80,7 +79,8 @@ python scripts/download_dl3dv.py --output-dir $DATA \
 ```
 
 The script reads the scene names from the index file. Most scenes come from DL3DV-ALL-960P, and five that are missing there come from DL3DV-10K-Benchmark.
-Scenes already on disk are skipped. All index files below use the same 140 scenes, so one download covers them.
+Scenes already on disk are skipped. The script downloads the 140 DL3DV test scenes required for evaluation. The 256-view split uses a subset of 139 scenes.
+A single download covers all DL3DV evaluation splits.
 
 ```
 $DATA/
