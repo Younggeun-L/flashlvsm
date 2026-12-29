@@ -1,8 +1,8 @@
 """Token pruning + FP8 renderer with fixed default settings.
 
-    with flash(rend, tokens_per_view=P, n_views=8):            # native FP8 (torch._scaled_mm)
+    with flash(rend, tokens_per_view=P, n_views=6):            # native FP8 (torch._scaled_mm)
         img = rend(Z, rays)
-    with flash(rend, P, 8, fp8="fake"):                       # fake quant + STE, for TTO
+    with flash(rend, P, 6, fp8_mode="fake"):                   # fake-quant FP8
         ...
 
 Settings:
@@ -13,7 +13,7 @@ Settings:
            activations, row-wise (per output channel / per token) fp32 scales.
            Attention itself stays BF16.
 
-Order is pruning outside, FP8 inside, the same as every evaluation script.
+Order is pruning outside, FP8 inside.
 """
 
 import contextlib
@@ -22,8 +22,7 @@ from flashlvsm.quant_renderer import (classify, quantize_renderer, scaled_render
                                       unquantize_renderer, unscale_renderer)
 from flashlvsm.source_prune import source_pruning
 
-KEEP_VIEWS = 8                  # view selection: source views per target
-TAU = 0.5                       # view selection distance temperature
+GROUP_VIEWS = 6                 # source views per group (K)
 PRUNE_RATIO = 0.5               # token keep ratio
 PRUNE_LAYER = 2                 # prune right before block 2 (blocks 0, 1 see every token)
 FP8_SKIP = ("renderer_blocks.0.",)
@@ -53,8 +52,8 @@ def fp8_skip(rend, n_src, hw=(256, 256), device="cuda"):
 
 @contextlib.contextmanager
 def fp8(rend, n_src, mode="native", hw=(256, 256), device="cuda", verbose=False):
-    """mode: native = torch._scaled_mm (deployed, no gradient), fake = fake quant with a
-    straight-through estimator (TTO), none = BF16. n_src is the source-token count the
+    """mode: native = torch._scaled_mm (deployed), fake = fake quantization (runs on any
+    GPU and on CPU), none = BF16. n_src is the source-token count the
     renderer sees at block 0 (views x tokens per view); it only labels layers."""
     if mode == "none":
         yield
@@ -80,7 +79,7 @@ def fp8(rend, n_src, mode="native", hw=(256, 256), device="cuda", verbose=False)
 
 
 @contextlib.contextmanager
-def flash(rend, tokens_per_view, n_views=KEEP_VIEWS, fp8_mode="native",
+def flash(rend, tokens_per_view, n_views=GROUP_VIEWS, fp8_mode="native",
           keep_ratio=PRUNE_RATIO, hw=(256, 256), device="cuda", report=None, verbose=False):
     """Pruning + FP8 for a renderer that reads n_views x tokens_per_view source tokens.
     keep_ratio=1.0 turns pruning off, fp8_mode="none" turns FP8 off."""

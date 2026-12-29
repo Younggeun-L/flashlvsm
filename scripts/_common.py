@@ -21,6 +21,8 @@ def add_data_args(ap):
     ap.add_argument("--max-targets", type=int, default=0, help="0 = all targets")
     ap.add_argument("--im-size", type=int, default=256,
                     help="render size; 256 or 512 also picks the released checkpoint")
+    ap.add_argument("--patch-size", type=int, default=None, choices=[8, 16],
+                    help="target patch size of a local --weights file (default: its config, or 8)")
     ap.add_argument("--weights", type=Path, default=None,
                     help="local .safetensors/.pt; default downloads the --im-size checkpoint "
                          "of LeeYG/FlashLVSM from the Hub")

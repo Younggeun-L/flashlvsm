@@ -81,37 +81,3 @@ def load_scene(root, scene, context, targets, size=256, image_dir="images_4"):
     extrinsics = torch.linalg.inv(poses)
     poses = torch.linalg.inv(extrinsics.double()).float()
     return torch.stack(images), poses, intrinsics.float()
-
-
-class Scene:
-    """One scene on a device. Views [0, num_cond) are context, the rest are targets."""
-
-    def __init__(self, name, images, c2w, K, num_cond, device="cuda"):
-        self.name = name
-        self.images = images.to(device)
-        self.c2w = c2w.to(device)
-        self.K = K.to(device)
-        self.num_cond = num_cond
-        self.hw = tuple(images.shape[-2:])
-        # all Plücker ray maps up front, as the training-code dataset did (computed on the CPU)
-        self.all_rays = camera_utils.compute_plucker_rays(
-            c2w.float().cpu(), K.float().cpu(), self.hw).to(device)     # (N, 6, H, W)
-
-    @property
-    def n_target(self):
-        return self.images.shape[0] - self.num_cond
-
-    @property
-    def src_c2w(self):
-        return self.c2w[:self.num_cond]
-
-    @property
-    def tgt_c2w(self):
-        return self.c2w[self.num_cond:]
-
-    def rays(self, i):
-        """Plücker rays of view i (global index) -> (1, 1, 6, H, W)."""
-        return self.all_rays[i:i + 1][None]
-
-    def gt(self, i):
-        return self.images[i:i + 1][None]                   # (1, 1, 3, H, W)
