@@ -20,7 +20,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/61a828bc-8077-4235-a6fc-35ba487b6041
+https://github.com/user-attachments/assets/5f5ae1f0-6653-4abd-92a0-fef1eabad78b
 
 This repository contains the official implementation of **FlashLVSM**, a feed-forward novel view synthesis model whose rendering cost does not depend on the number of input views.
 
