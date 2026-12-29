@@ -6,7 +6,7 @@
 
 <sup>1</sup>Sungkyunkwan University &nbsp; <sup>2</sup>Yonsei University &nbsp; <sup>3</sup>CJ 4DPLEX &nbsp; <sup>4</sup>Microsoft Research
 
-\*Equal contribution &nbsp; †Corresponding author
+\*Equal contribution
 
 **ICLR 2027**
 </div>
