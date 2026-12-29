@@ -1,12 +1,14 @@
 <div align="center">
-<h1>FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting</h1>
+<h1>FlashLVSM: A Constant-Time View-Synthesis Transformer</h1>
 
 [Younggeun Lee](https://github.com/Younggeun-L)<sup>1,\*</sup>, [Byeonghyeon Lee](https://github.com/benhenryL)<sup>2,\*</sup>, [Seungtae Nam](https://github.com/stnamjef)<sup>2</sup>, [Seungryong Lee](https://github.com/sngryongLee)<sup>1</sup>, [Jungwoo Kim](https://github.com/jungcow)<sup>2</sup>,<br>
-[Woonho Ko](https://github.com/kowoonho)<sup>2</sup>, [Solgil Oh](https://github.com/calisolo)<sup>3</sup>, [Jiaolong Yang](https://jlyang.org/)<sup>4</sup>, [Eunbyung Park](https://silverbottlep.github.io/)<sup>2</sup>
+[Woonho Ko](https://github.com/kowoonho)<sup>2</sup>, [Solgil Oh](https://github.com/calisolo)<sup>3</sup>, [Jiaolong Yang](https://jlyang.org/)<sup>4</sup>, [Eunbyung Park](https://silverbottlep.github.io/)<sup>2,†</sup>
 
 <sup>1</sup>Sungkyunkwan University &nbsp; <sup>2</sup>Yonsei University &nbsp; <sup>3</sup>CJ 4DPLEX &nbsp; <sup>4</sup>Microsoft Research
 
-\*Equal contribution
+\*Equal contribution &nbsp; †Corresponding author
+
+**ICLR 2027**
 </div>
 
 <div align="center">
@@ -20,16 +22,15 @@
 
 https://github.com/user-attachments/assets/61a828bc-8077-4235-a6fc-35ba487b6041
 
-This repository contains the official implementation of **FlashLVSM**, an efficient neural rendering framework for novel view synthesis that maintains a fixed rendering token budget regardless of the number of input views.
+This repository contains the official implementation of **FlashLVSM**, a feed-forward novel view synthesis model whose rendering cost does not depend on the number of input views.
 
-By combining a lightweight neural renderer with target-aware view selection, token pruning, and mixed-precision inference, FlashLVSM achieves **142 FPS with 32 input views** and maintains approximately **140 FPS with up to 256 input views** at 256×256 resolution on a single RTX 5090.
+Source views are split into spatially local groups of 6 views, and each group is encoded on its own. Every target view is rendered from its nearest group only, so the renderer always reads 6 views. With token pruning and mixed-precision FP8 inference on top, FlashLVSM renders at **152 FPS at 256×256 on a single RTX 5090, from 32 to 256 input views**, and its quality keeps improving as more views are given.
 
 The repository provides:
 
 - **Pretrained models** at 256×256 and 512×512 resolutions
-- **Feed-forward inference** with target-aware view selection, token pruning, and FP8 quantization
-- **LoRA-based test-time optimization (TTO)**
-- **Evaluation scripts** for DL3DV
+- **Feed-forward inference** with grouped source encoding, target-aware group selection, token pruning, and FP8 quantization
+- **Evaluation and speed benchmark scripts** for DL3DV
 
 ## Installation
 
@@ -42,8 +43,8 @@ pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorc
 pip install -r requirements.txt
 ```
 
-Native FP8 uses row-wise `torch._scaled_mm`, which needs an FP8 GPU (e.g. RTX 5090, H100/B200).
-On other GPUs, pass `--fp8 fake`.
+The evaluation script emulates FP8 with fake quantization by default, which runs on any GPU.
+Native FP8 (`--fp8 native`, and the speed benchmark) uses row-wise `torch._scaled_mm`, which needs an FP8 GPU (e.g. RTX 5090, H100/B200).
 
 ## Pretrained Models
 
@@ -65,6 +66,7 @@ hf download LeeYG/FlashLVSM model_512.safetensors --local-dir weights
 ```
 
 To use a file you downloaded yourself, pass it with `--weights` (e.g. `--weights weights/model_512.safetensors --im-size 512`).
+A checkpoint with target patch size 16 needs `--patch-size 16` as well.
 
 ## Data
 
@@ -103,35 +105,50 @@ Context/target splits are in `assets/indices/`:
 ## Evaluation
 
 ```bash
-# Joint encoding: dense (all views) / vs (view selection) / pq (view selection + pruning + FP8 = Ours)
-python scripts/eval_joint.py --data-root $DATA \
+python scripts/evaluate.py --data-root $DATA \
     --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
-    --modes dense pq --out results/joint_64v.json
-
-# LoRA TTO, evaluated at the given steps
-python scripts/run_tto.py --data-root $DATA \
-    --index assets/indices/dl3dv_longlrm_fold8_ctx128v_tgtall.json \
-    --eval-at 250 500 1000 --out results/tto_128v.json --save-lora results/lora_128v
+    --modes grouped pq --out results/64v.json
 ```
 
-Shared options: `--scenes N --start-scene S` (to split scenes across GPUs), `--max-targets`, `--image-dir`, `--im-size`, `--weights`.
+| Mode | Source encoding | Renderer |
+|---|---|---|
+| `grouped` | groups of 6 views, nearest group per target | BF16 |
+| `prune` | same | BF16, half of the source tokens dropped before block 2 |
+| `fp8` | same | FP8 linear layers (block 0 and attention in BF16) |
+| `pq` | same | token pruning + FP8 (**FlashLVSM**) |
+| `dense` | all views in one encoder call, read by every target | BF16 |
+
+PSNR, SSIM and LPIPS are averaged over the targets of a scene, then over scenes. `--save-images DIR` writes every rendered target and its ground truth as PNG.
+
+Options: `--set-views` (views per group, default 6), `--keep-ratio` (default 0.5), `--fp8 {fake,native}`, `--scenes N --start-scene S` (to split scenes across GPUs), `--max-targets`, `--image-dir`, `--im-size`, `--weights`.
 
 ### 512×512
 
-Add `--im-size 512` to `eval_joint.py` or `run_tto.py`. This loads `model_512.safetensors` and renders at 512×512;
-view selection, token pruning and FP8 are the same as at 256×256.
+Add `--im-size 512`. This loads `model_512.safetensors` and renders at 512×512; grouping, group selection, token pruning and FP8 are the same as at 256×256.
 
 ```bash
-python scripts/eval_joint.py --data-root $DATA --im-size 512 \
+python scripts/evaluate.py --data-root $DATA --im-size 512 \
     --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
-    --modes dense pq --out results/joint512_64v.json
-
-python scripts/run_tto.py --data-root $DATA --im-size 512 \
-    --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
-    --out results/tto512_64v.json
+    --modes grouped pq --out results/512_64v.json
 ```
 
 The images are center-cropped and resized to 512×512, so use an image folder with a short side of at least 512 (`images_4` is 960×540).
+
+### Rendering speed
+
+```bash
+python scripts/bench_speed.py --data-root $DATA \
+    --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
+    --scenes 4 --out results/speed_64v.json
+```
+
+One frame is group selection, the target rays, and one renderer call at batch size 1, timed with CUDA events (median of 50 after 5 warm-up frames). The script reports the BF16 renderer and the pruned FP8 renderer (native FP8), each run eagerly and replayed from a CUDA graph, and the one-time encoding of all groups. On a GPU without native FP8, `--bf16-only` skips the FP8 part.
+
+### Quick check without a GPU
+
+```bash
+python scripts/smoke_cpu.py            # strict weight load, grouping, a small render with pruning + FP8
+```
 
 ## License
 
@@ -160,11 +177,11 @@ If you use this code, please also cite LagerNVS:
 ## Citation
 
 ```bibtex
-@article{lee2026flashlvsm,
-  title   = {FlashLVSM: Efficient Neural Rendering via Target-Aware Token Budgeting},
-  author  = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
-             Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
-  year    = {2026}
+@inproceedings{lee2027flashlvsm,
+  title     = {FlashLVSM: A Constant-Time View-Synthesis Transformer},
+  author    = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
+               Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
 }
 ```
