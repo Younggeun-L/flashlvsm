@@ -30,7 +30,7 @@ The repository provides:
 
 - **Pretrained models** at 256×256 and 512×512 resolutions
 - **Feed-forward inference** with grouped source encoding, target-aware group selection, token pruning, and FP8 quantization
-- **Evaluation and speed benchmark scripts** for DL3DV
+- **Evaluation script** for DL3DV
 
 ## Installation
 
@@ -44,7 +44,7 @@ pip install -r requirements.txt
 ```
 
 The evaluation script emulates FP8 with fake quantization by default, which runs on any GPU.
-Native FP8 (`--fp8 native`, and the speed benchmark) uses row-wise `torch._scaled_mm`, which needs an FP8 GPU (e.g. RTX 5090, H100/B200).
+Native FP8 (`--fp8 native`) uses row-wise `torch._scaled_mm`, which needs an FP8 GPU (e.g. RTX 5090, H100/B200).
 
 ## Pretrained Models
 
@@ -133,16 +133,6 @@ python scripts/evaluate.py --data-root $DATA --im-size 512 \
 ```
 
 The images are center-cropped and resized to 512×512, so use an image folder with a short side of at least 512 (`images_4` is 960×540).
-
-### Rendering speed
-
-```bash
-python scripts/bench_speed.py --data-root $DATA \
-    --index assets/indices/dl3dv_longlrm_fold8_ctx64v_tgtall.json \
-    --scenes 4 --out results/speed_64v.json
-```
-
-One frame is group selection, the target rays, and one renderer call at batch size 1, timed with CUDA events (median of 50 after 5 warm-up frames). The script reports the BF16 renderer and the pruned FP8 renderer (native FP8), each run eagerly and replayed from a CUDA graph, and the one-time encoding of all groups. On a GPU without native FP8, `--bf16-only` skips the FP8 part.
 
 ### Quick check without a GPU
 
