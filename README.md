@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/5f5ae1f0-6653-4abd-92a0-fef1eabad78b
 
 This repository contains the official implementation of **FlashLVSM**, a feed-forward novel view synthesis model whose rendering cost does not depend on the number of input views.
 
-Source views are split into spatially local groups of 6 views, and each group is encoded on its own. Every target view is rendered from its nearest group only, so the renderer always reads 6 views. With token pruning and mixed-precision FP8 inference on top, FlashLVSM renders at **152 FPS at 256×256 on a single RTX 5090, from 32 to 256 input views**, and its quality keeps improving as more views are given.
+Source views are split into spatially local groups of 6 views, and each group is encoded on its own. Every target view is rendered from its nearest group only, so the renderer always reads 6 views. With token pruning and mixed-precision FP8 inference on top, FlashLVSM renders at **188 FPS at 256×256 on a single RTX 5090, from 32 to 256 input views**, and its quality keeps improving as more views are given.
 
 The repository provides:
 
@@ -167,11 +167,11 @@ If you use this code, please also cite LagerNVS:
 ## Citation
 
 ```bibtex
-@inproceedings{lee2027flashlvsm,
+@article{lee2026flashlvsm,
   title     = {FlashLVSM: A Constant-Time View-Synthesis Transformer},
   author    = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
                Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
-  booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2027}
+  journal   = {arXiv preprint},
+  year      = {2026}
 }
 ```
