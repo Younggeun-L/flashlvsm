@@ -13,9 +13,8 @@
 
 <div align="center">
 
-<!-- TODO: replace XXXX.XXXXX with the arXiv id -->
 [![Project Page](https://img.shields.io/badge/Project-Page-0d9488)](https://younggeun-l.github.io/flashlvsm/)
-[![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b)](https://arxiv.org/abs/XXXX.XXXXX)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.46632-b31b1b)](https://arxiv.org/abs/2612.46632)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-ffcc4d)](https://huggingface.co/LeeYG/FlashLVSM)
 
 </div>
@@ -165,7 +164,7 @@ If you use this code, please also cite LagerNVS:
   title     = {FlashLVSM: A Constant-Time View-Synthesis Transformer},
   author    = {Lee, Younggeun and Lee, Byeonghyeon and Nam, Seungtae and Lee, Seungryong and
                Kim, Jungwoo and Ko, Woonho and Oh, Solgil and Yang, Jiaolong and Park, Eunbyung},
-  journal   = {arXiv preprint},
+  journal   = {arXiv preprint arXiv:2612.46632},
   year      = {2026}
 }
 ```
