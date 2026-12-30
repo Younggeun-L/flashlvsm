@@ -134,12 +134,6 @@ python scripts/evaluate.py --data-root $DATA --im-size 512 \
 
 The images are center-cropped and resized to 512×512, so use an image folder with a short side of at least 512 (`images_4` is 960×540).
 
-### Quick check without a GPU
-
-```bash
-python scripts/smoke_cpu.py            # strict weight load, grouping, a small render with pruning + FP8
-```
-
 ## License
 
 For **non-commercial research use only**. The FlashLVSM code and weights are under CC BY-NC 4.0.
